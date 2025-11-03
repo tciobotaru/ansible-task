@@ -1,0 +1,38 @@
+---
+- name: Deploy Spring Petclinic on VM
+  hosts: petclinic
+  become: yes
+  tasks:
+
+    - name: Install dependencies
+      apt:
+        name:
+          - docker.io
+          - qemu-user-static
+        state: present
+        update_cache: yes
+
+    - name: Ensure Docker service is running
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Copy local Docker image to VM
+      copy:
+        src: /Users/tciobotaru/petclinic-image.tar
+        dest: /tmp/spring-petclinic.tar
+        mode: '0644'
+
+    - name: Load Docker image on VM
+      command: docker load -i /tmp/spring-petclinic.tar
+
+    - name: Run Docker container
+      docker_container:
+        name: spring-petclinic
+        image: tomaciobotaru12/spring-petclinic-main:a35aae3
+        state: started
+        restart_policy: always
+        published_ports:
+          - "80:8080"
+        platform: linux/arm64
